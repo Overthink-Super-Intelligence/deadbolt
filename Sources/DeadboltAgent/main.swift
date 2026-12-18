@@ -168,7 +168,7 @@ func offTaskReason(_ tab: Tab, task: String) -> String? {
             .replacingOccurrences(of: "feed are", with: "feed is")
     case .aiChat(let domain):
         // An AI chat can only stay open while its prompts are being checked.
-        if !gate.isWorking || modelDown {
+        if (!gate.isWorking && !inPermissionGrace()) || modelDown {
             return "AI chats are blocked: prompts can't be checked right now (\(gateProblem() ?? "model unavailable"))."
         }
         guard !isPlaceholderTitle(tab.title), let key = target.cacheKey(title: title),
@@ -199,8 +199,30 @@ func gateProblem() -> String? {
 }
 
 /// Closes AI chat apps whose prompts can't be checked.
+/// When Task mode started (nil when it isn't running). AI chats get a grace period after
+/// this to grant Accessibility, instead of being closed before the dialog can be answered.
+var taskStartedAt: Date?
+let permissionGraceSeconds: Double = 60
+var warnedAboutPermission = false
+
+func inPermissionGrace() -> Bool {
+    guard let t = taskStartedAt else { return false }
+    return Date().timeIntervalSince(t) < permissionGraceSeconds
+}
+
 func enforceAIApps(running: [NSRunningApplication]) {
-    guard !gate.isWorking || checker.modelProblem != nil else { return }
+    let gateDown = !gate.isWorking
+    guard gateDown || checker.modelProblem != nil else { return }
+    if gateDown && checker.modelProblem == nil && inPermissionGrace() {
+        if !warnedAboutPermission {
+            warnedAboutPermission = true
+            let secs = Int(permissionGraceSeconds)
+            DispatchQueue.main.async { HUD.shared.show("Task mode checks AI chat prompts before they're sent. Allow DeadboltAgent under Accessibility "
+                            + "in the dialog (or System Settings → Privacy & Security). Otherwise AI chat apps close in "
+                            + "\(secs) seconds.", seconds: 12, alert: true) }
+        }
+        return
+    }
     let ids = Set(aiChatApps.map { $0.lowercased() })
     for app in running where ids.contains(app.bundleIdentifier?.lowercased() ?? "") && !app.isTerminated {
         app.forceTerminate()
@@ -232,11 +254,16 @@ func tick() {
     }
     let running = NSWorkspace.shared.runningApplications
     if task != nil {
-        if !lastWasTask { gate.askForPermissionIfNeeded() }
+        if !lastWasTask {
+            taskStartedAt = Date()
+            warnedAboutPermission = false
+            gate.askForPermissionIfNeeded()
+        }
         if let front = NSWorkspace.shared.frontmostApplication { gate.enableWebAccessibility(for: front) }
         enforceAIApps(running: running)
     }
     lastWasTask = task != nil
+    if task == nil { taskStartedAt = nil }
     let problems = [gateProblem(), checker.modelProblem].compactMap { $0 }
     let taskProblems = task == nil ? [] : problems
 
