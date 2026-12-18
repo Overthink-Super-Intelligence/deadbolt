@@ -64,22 +64,31 @@ public enum Judge {
     /// Judges one item. Throws JudgeError.
     public static func judge(task: String, kind: JudgeKind, content: String) async throws -> TaskVerdict {
         let content = String(content.prefix(1500))
-        // The model reduces "build and test the Deadbolt app" to building and testing, and then
-        // blocks "how should I license Deadbolt?". Anything naming the task's project is on-task.
-        if let name = taskNameMentioned(task: task, in: content) {
-            return TaskVerdict(allowed: true, reason: "About \(name).")
-        }
         let prompt = "Task: \(task)\n\(kind.rawValue): \(content)"
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
             // Guided generation: the model fills in typed fields instead of writing free text.
             // On Tests/judge-cases.tsv this beat asking for "ALLOW"/"BLOCK" in text (24–27 of 32).
-            let check = try await run { session in
-                try await session.respond(to: prompt, generating: TaskCheck.self,
-                                          options: GenerationOptions(sampling: .greedy)).content
-            } instructions: { judgeInstructions }
-            return TaskVerdict(allowed: check.onTask,
-                               reason: check.onTask ? "About \(check.subject)." : "This is about \(check.subject), not your task.")
+            // The model reads "build and test the Deadbolt app" as only building and testing, and
+            // blocks "how should I license Deadbolt?". When the item names the task's project, ask
+            // with wording that counts every part of the project. (Used for every item, that wording
+            // let Steam and Instagram captions through for other tasks, so it's only used here.)
+            let onTask: Bool, subject: String
+            if taskNameMentioned(task: task, in: content) != nil {
+                let check = try await run { session in
+                    try await session.respond(to: prompt, generating: ProjectTaskCheck.self,
+                                              options: GenerationOptions(sampling: .greedy)).content
+                } instructions: { judgeInstructions }
+                (onTask, subject) = (check.onTask, check.subject)
+            } else {
+                let check = try await run { session in
+                    try await session.respond(to: prompt, generating: TaskCheck.self,
+                                              options: GenerationOptions(sampling: .greedy)).content
+                } instructions: { judgeInstructions }
+                (onTask, subject) = (check.onTask, check.subject)
+            }
+            return TaskVerdict(allowed: onTask,
+                               reason: onTask ? "About \(subject)." : "This is about \(subject), not your task.")
         }
         #endif
         throw JudgeError.unavailable(unavailableReason ?? "unsupported")
@@ -172,3 +181,17 @@ public let commonDistractingSites: [String] = [
     "espn.com", "bleacherreport.com", "steampowered.com", "store.epicgames.com", "roblox.com",
     "chess.com", "lichess.org", "poki.com", "crazygames.com", "buzzfeed.com", "dailymail.co.uk",
 ]
+
+#if canImport(FoundationModels)
+/// TaskCheck for items that name the task's project: any part of the project counts.
+@available(macOS 26.0, *)
+@Generable
+struct ProjectTaskCheck {
+    @Guide(description: "What the task is about: the project, product or subject it works on (a name like 'the Deadbolt app' if it has one) and the kinds of things it involves, in a few words")
+    var taskSubject: String
+    @Guide(description: "The subject of the item, in a few words")
+    var subject: String
+    @Guide(description: "true if the item is about the same subject or project as the task, any part of it (for a project: its code, design, icon, license, permissions, publishing or marketing), or helps get the task done. false if it only mentions the project but asks for something else, such as entertainment, games, sport, shopping, travel, or jokes, poems and stories about other things.")
+    var onTask: Bool
+}
+#endif
