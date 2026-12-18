@@ -49,6 +49,7 @@ final class TaskChecker: @unchecked Sendable {
                 result = try await Judge.judge(task: task, kind: item.kind, content: item.content)
             } catch JudgeError.busy {
                 retry = true
+                print("rate-limited by macOS, will retry \(item.key) in 20s")
             } catch JudgeError.unavailable(let why) {
                 retry = true
                 DispatchQueue.main.async { self.modelProblem = why }

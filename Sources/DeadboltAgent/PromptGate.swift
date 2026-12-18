@@ -197,12 +197,12 @@ final class PromptGate: @unchecked Sendable {
     /// If the focused app is an AI chat (app or site), the text in its focused input.
     /// For a click, only when the click is on a Send button.
     private func chatContext(clickAt point: CGPoint?) -> ChatContext? {
-        let system = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(system, 0.25)
-        guard let appEl: AXUIElement = attr(system, kAXFocusedApplicationAttribute) else { return nil }
-        var pid: pid_t = 0
-        AXUIElementGetPid(appEl, &pid)
-        guard let bundle = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier?.lowercased() else { return nil }
+        // NSWorkspace, not the system-wide AX "focused application": that one returned
+        // nothing while Claude was in front, so no prompt was ever checked.
+        guard let front = NSWorkspace.shared.frontmostApplication,
+              let bundle = front.bundleIdentifier?.lowercased() else { return nil }
+        let pid = front.processIdentifier
+        let appEl = AXUIElementCreateApplication(pid)
         let isApp = aiApps.contains(bundle)
         guard isApp || chromiumBrowsers.contains(bundle) || safariBrowsers.contains(bundle) else { return nil }
         AXUIElementSetMessagingTimeout(appEl, 0.25)
@@ -267,14 +267,17 @@ final class PromptGate: @unchecked Sendable {
     }
 
     /// Chromium browsers and Electron apps (Claude, ChatGPT…) only build their
-    /// accessibility tree for web content when asked. Main thread, every tick.
-    private var enabledPIDs = Set<pid_t>()
+    /// accessibility tree for web content when asked, and can drop it again (a reload,
+    /// a new window), so the request is repeated every few seconds. Main thread, every tick.
+    private var lastEnabled: [pid_t: Date] = [:]
     func enableWebAccessibility(for app: NSRunningApplication) {
         let id = app.bundleIdentifier?.lowercased() ?? ""
-        guard chromiumBrowsers.contains(id) || aiApps.contains(id), !enabledPIDs.contains(app.processIdentifier) else { return }
-        let el = AXUIElementCreateApplication(app.processIdentifier)
+        guard chromiumBrowsers.contains(id) || aiApps.contains(id) else { return }
+        let pid = app.processIdentifier
+        if let t = lastEnabled[pid], Date().timeIntervalSince(t) < 5 { return }
+        let el = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(el, 0.5)
         AXUIElementSetAttributeValue(el, "AXManualAccessibility" as CFString, kCFBooleanTrue)
-        enabledPIDs.insert(app.processIdentifier)
+        lastEnabled[pid] = Date()
     }
 }

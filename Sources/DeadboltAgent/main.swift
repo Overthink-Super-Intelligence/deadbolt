@@ -184,9 +184,10 @@ func offTaskReason(_ tab: Tab, task: String) -> String? {
               let v = checker.verdict(key: k, kind: .page, content: "“\(title)” at \(key)"), !v.allowed else { return nil }
         return "Off-task page: “\(title)”. \(v.reason)"
     case .domain(let d):
-        // A site is judged once, by its name and the first page's title. Unsure means allowed.
-        guard !modelDown, let k = target.cacheKey(title: title),
-              let v = checker.verdict(key: k, kind: .site, content: d + (title.isEmpty ? "" : " (page title: “\(title)”)")),
+        // A site is judged once, by its name and its first page's title. It waits for a real
+        // title: with only "netflix.com" to go on, the model let Netflix through.
+        guard !modelDown, !isPlaceholderTitle(tab.title), let k = target.cacheKey(title: title),
+              let v = checker.verdict(key: k, kind: .site, content: "\(d) (page title: “\(title)”)"),
               !v.allowed else { return nil }
         return "Off-task site: \(d). \(v.reason)"
     }
