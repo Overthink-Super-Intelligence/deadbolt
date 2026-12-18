@@ -26,11 +26,17 @@ There's an Android version in [android/](android/README.md).
 
 ## Install
 
+Paste this into Terminal:
+
 ```bash
-sudo ./install.sh
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Overthink-Super-Intelligence/deadbolt/main/get.sh)"
 ```
 
-This builds everything and installs three pieces:
+It downloads the latest release, builds it on your Mac and asks for your password once. There's no signed download yet, but code built on your own Mac isn't blocked by Gatekeeper. If Apple's command line tools aren't installed, it opens their installer: finish that, then run the command again. Run it again any time to update. [get.sh](get.sh) is short, so read it first if you like.
+
+Already cloned the repo? `sudo ./install.sh` does the same from your copy.
+
+Either way, it installs three pieces:
 
 | Piece | Where | Runs as | Job |
 |---|---|---|---|
