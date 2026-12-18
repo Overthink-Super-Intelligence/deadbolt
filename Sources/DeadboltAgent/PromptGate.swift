@@ -8,7 +8,7 @@
 // notice says why. The text stays in the box so you can rewrite it.
 //
 // The model sometimes blocks real work, so pressing Return (or Send) again on the
-// same blocked text within a few seconds sends it anyway — a few times per block.
+// same blocked text within a few seconds sends it anyway, a few times per block.
 //
 // The tap runs on its own thread, so a slow browser script on the main thread
 // never delays your typing.
@@ -153,7 +153,7 @@ final class PromptGate: @unchecked Sendable {
         if busy { return nil } // already checking a prompt; ignore repeat presses
         guard modelOK else {
             lock.lock(); checking = false; lock.unlock()
-            notify("Not sent — prompts can't be checked because the on-device model is unavailable.", alert: true)
+            notify("Not sent: prompts can't be checked because the on-device model is unavailable.", alert: true)
             return nil
         }
 
@@ -169,7 +169,7 @@ final class PromptGate: @unchecked Sendable {
             } catch {
                 // Rate-limited or unavailable: don't cache, so the next press tries again.
                 self.lock.withLock { self.checking = false }
-                self.notify("Not sent — the prompt couldn't be checked just now (\(error)). Try again in a moment.", alert: true)
+                self.notify("Not sent: the prompt couldn't be checked just now (\(error)). Try again in a moment.", alert: true)
                 return
             }
             self.lock.withLock {
@@ -178,7 +178,7 @@ final class PromptGate: @unchecked Sendable {
             }
             print("prompt \(verdict.allowed ? "allowed" : "BLOCKED"): \(verdict.reason)")
             if verdict.allowed {
-                self.notify("On-task — sent.", seconds: 1.5)
+                self.notify("On-task, sent.", seconds: 1.5)
                 // Only replay into the same app, so a Return never lands somewhere else.
                 if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid, let replay {
                     self.replay(replay)
@@ -216,8 +216,8 @@ final class PromptGate: @unchecked Sendable {
         }
         let hint = left > 0
             ? "Wrong? Press Return again within \(Int(Self.overrideWindow))s to send anyway (\(left) left this block)."
-            : "No “send anyway” left this block — rewrite it to fit your task."
-        notify("Not sent — off-task. \(reason)\nYour task: \(task)\n\(hint)", seconds: Self.overrideWindow, alert: true)
+            : "No “send anyway” left this block. Rewrite it to fit your task."
+        notify("Not sent: off-task. \(reason)\nYour task: \(task)\n\(hint)", seconds: Self.overrideWindow, alert: true)
     }
 
     private func notify(_ text: String, seconds: Double = 6, alert: Bool = false) {

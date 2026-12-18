@@ -68,7 +68,7 @@ public enum Judge {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
             // Guided generation: the model fills in typed fields instead of writing free text.
-            // On Tests/judge-cases.tsv this beat asking for "ALLOW"/"BLOCK" in text (24–27 of 32).
+            // On Tests/judge-cases.tsv this beat asking for "ALLOW"/"BLOCK" in text (24 to 27 of 32).
             // The model reads "build and test the Deadbolt app" as only building and testing, and
             // blocks "how should I license Deadbolt?". When the item names the task's project, ask
             // with wording that counts every part of the project. (Used for every item, that wording

@@ -1,4 +1,4 @@
-// deadboltctl — command-line client.
+// deadboltctl: command-line client.
 //   deadboltctl status
 //   deadboltctl start 2h --app com.hnc.Discord --site youtube.com --word minecraft [--lockdown]
 //   deadboltctl start-password --site youtube.com      (asks for the password)
@@ -49,7 +49,7 @@ func readPassword(_ prompt: String) -> String {
 }
 
 func submit(_ r: BlockRequest) {
-    do { try r.submit(); print("sent — run `deadboltctl status` in a second to check") }
+    do { try r.submit(); print("sent. Run `deadboltctl status` in a second to check") }
     catch { print("error: \(error.localizedDescription)"); exit(1) }
 }
 
@@ -58,15 +58,15 @@ guard let cmd = args.first else { usage() }
 switch cmd {
 case "status":
     guard let s = BlockState.load() else { print("helper not installed (no state file)"); exit(1) }
-    if s.active, let task = s.blocklist.task { print("TASK MODE — \(task)") }
+    if s.active, let task = s.blocklist.task { print("TASK MODE: \(task)") }
     if s.active && s.mode == .password {
-        print("BLOCK ACTIVE — locked until the password is entered (\(formatDuration(s.lockedSeconds)) so far)")
+        print("BLOCK ACTIVE: locked until the password is entered (\(formatDuration(s.lockedSeconds)) so far)")
         if s.retryWaitSeconds > 0 { print("  next unlock try in \(formatDuration(s.retryWaitSeconds))") }
         print("  apps:  \(s.blocklist.apps.joined(separator: ", "))")
         print("  sites: \(s.blocklist.sites.joined(separator: ", "))")
         print("  words: \(s.blocklist.keywords.joined(separator: ", "))")
     } else if s.active {
-        print("BLOCK ACTIVE — \(formatDuration(s.remainingSeconds)) left")
+        print("BLOCK ACTIVE: \(formatDuration(s.remainingSeconds)) left")
         print("  apps:  \(s.blocklist.apps.joined(separator: ", "))")
         print("  sites: \(s.blocklist.sites.joined(separator: ", "))")
         print("  words: \(s.blocklist.keywords.joined(separator: ", "))")
@@ -98,7 +98,7 @@ case "judge":
         do {
             let start = Date()
             let v = try await Judge.judge(task: a[0], kind: kind, content: a[2...].joined(separator: " "))
-            print("\(v.allowed ? "ALLOW" : "BLOCK") — \(v.reason)  (\(String(format: "%.1f", Date().timeIntervalSince(start)))s)")
+            print("\(v.allowed ? "ALLOW" : "BLOCK"): \(v.reason)  (\(String(format: "%.1f", Date().timeIntervalSince(start)))s)")
         } catch {
             print("error: \(error)")
         }

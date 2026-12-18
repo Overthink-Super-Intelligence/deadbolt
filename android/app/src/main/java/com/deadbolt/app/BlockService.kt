@@ -27,7 +27,7 @@ import androidx.core.content.ContextCompat
 
 /**
  * Foreground service for the length of a block: keeps the countdown ticking, shows it
- * in a notification, and — if the blocker's Accessibility permission gets switched off —
+ * in a notification, and (if the blocker's Accessibility permission gets switched off)
  * covers the whole screen until it's switched back on. No blocker, no phone.
  */
 class BlockService : Service() {

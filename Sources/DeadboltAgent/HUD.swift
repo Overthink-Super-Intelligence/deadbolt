@@ -1,6 +1,6 @@
 import AppKit
 
-/// A small notice at the top of the screen ("Not sent: off-task — …").
+/// A small notice at the top of the screen ("Not sent: off-task. …").
 /// Doesn't take focus, so typing carries on in the app underneath.
 @MainActor
 final class HUD {

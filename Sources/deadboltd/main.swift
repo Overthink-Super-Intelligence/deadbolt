@@ -1,4 +1,4 @@
-// deadboltd — the root LaunchDaemon that enforces a Deadbolt session.
+// deadboltd: the root LaunchDaemon that enforces a Deadbolt session.
 //
 // It is the only thing that can end a block, and it only does so when the
 // countdown reaches zero (timer mode) or the right password arrives (password
@@ -132,18 +132,18 @@ func handle(_ req: BlockRequest) {
     case .unlock:
         guard state.active, state.mode == .password else { return }
         guard state.retryWaitSeconds <= 0 else {
-            log("unlock attempt ignored — next try allowed in \(formatDuration(state.retryWaitSeconds))")
+            log("unlock attempt ignored, next try allowed in \(formatDuration(state.retryWaitSeconds))")
             return
         }
         if let password = req.password, checkSecret(password) {
-            endSession(reason: "right password entered — block lifted")
+            endSession(reason: "right password entered, block lifted")
         } else {
             // 3 free tries, then 30s, 1m, 2m, 4m… capped at 15 minutes between guesses.
             state.failedAttempts += 1
             let n = state.failedAttempts
             let wait = n < 3 ? 0 : min(30 * pow(2, Double(min(n - 3, 5))), 900)
             state.retryAtLockedSeconds = state.lockedSeconds + wait
-            log("wrong password (\(n) so far)" + (wait > 0 ? " — next try in \(formatDuration(wait))" : ""))
+            log("wrong password (\(n) so far)" + (wait > 0 ? ", next try in \(formatDuration(wait))" : ""))
         }
     }
     lastHostsBlock = nil // force a hosts refresh
@@ -168,7 +168,7 @@ func begin(mode: BlockMode, duration: Double, list: Blocklist, name: String?) {
     state.blocklist = list
 }
 
-func endSession(reason: String = "timer finished — block lifted") {
+func endSession(reason: String = "timer finished, block lifted") {
     log(reason)
     if let i = history.sessions.indices.last, history.sessions[i].end == nil {
         history.sessions[i].end = Date()
@@ -269,7 +269,7 @@ func identity(ofBundle bundlePath: String) -> BundleIdentity {
     return id
 }
 
-/// Never killed, whatever is in the list — killing these would log the user out
+/// Never killed, whatever is in the list: killing these would log the user out
 /// or break the machine rather than block anything.
 let protectedBundleIDs: Set<String> = [
     "com.apple.finder", "com.apple.loginwindow", "com.apple.dock", "com.apple.systemuiserver",
@@ -365,7 +365,7 @@ func applyHosts(sites: [String]) {
     // macOS sometimes keeps serving the old answer right after a flush (browsers
     // re-query while it's reloading), so flush again shortly after.
     // A HUP doesn't always clear mDNSResponder's memory (seen with VPN/DNS-proxy apps like
-    // Tailscale and WARP installed), so follow up with a full restart — launchd relaunches it at once.
+    // Tailscale and WARP installed), so follow up with a full restart; launchd relaunches it at once.
     DispatchQueue.main.asyncAfter(deadline: .now() + 2) { flushDNS(restart: true) }
     DispatchQueue.main.asyncAfter(deadline: .now() + 15) { flushDNS(restart: true) }
     log(block.isEmpty ? "removed site blocks from /etc/hosts" : "wrote \(sites.count) site(s) to /etc/hosts")
@@ -455,8 +455,8 @@ func ensureBlockPage() {
 setupDirectories()
 ensureBlockPage()
 if state.active {
-    log(state.mode == .password ? "daemon started — resuming password block"
-        : "daemon started — resuming block with \(formatDuration(state.remainingSeconds)) left")
+    log(state.mode == .password ? "daemon started, resuming password block"
+        : "daemon started, resuming block with \(formatDuration(state.remainingSeconds)) left")
 } else {
     applyHosts(sites: []) // clean up anything stale
 }
@@ -497,7 +497,7 @@ signal(SIGTERM, SIG_IGN)
 let termSource = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
 termSource.setEventHandler {
     // Save and exit, but leave /etc/hosts blocked: stopping the daemon must not lift a block.
-    if state.active { log("daemon stopped mid-block — the block resumes when it restarts") }
+    if state.active { log("daemon stopped mid-block; the block resumes when it restarts") }
     saveState()
     exit(0)
 }

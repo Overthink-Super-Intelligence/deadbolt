@@ -4,7 +4,7 @@ set -euo pipefail
 if [[ $EUID -ne 0 ]]; then exec sudo "$0" "$@"; fi
 SUPPORT="/Library/Application Support/Deadbolt"
 if grep -q '"active" : true' "$SUPPORT/state.json" 2>/dev/null; then
-  echo "A block is running — Deadbolt can't be uninstalled until the timer ends."; exit 1
+  echo "A block is running. Deadbolt can't be uninstalled until the timer ends."; exit 1
 fi
 USER_ID="$(id -u "${SUDO_USER:-$(stat -f %Su /dev/console)}")"
 launchctl bootout system/com.deadbolt.daemon 2>/dev/null || true

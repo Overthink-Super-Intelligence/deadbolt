@@ -236,7 +236,7 @@ fun SetupScreen(perms: Protection.Status) {
         PrintButton("Choose apps…", { picking = true })
     }
 
-    Section("Websites", "Subdomains too — youtube.com also blocks m.youtube.com.") {
+    Section("Websites", "Subdomains too: youtube.com also blocks m.youtube.com.") {
         ChipList(setup.sites) { i -> setup.sites.removeAt(i); setup.save() }
         AddField("e.g. youtube.com") { text ->
             val d = Blocklist.normalizeDomain(text) ?: return@AddField false
@@ -247,7 +247,7 @@ fun SetupScreen(perms: Protection.Status) {
 
     Section(
         "Searches & words",
-        "Blocked when they appear in a browser's address bar or are typed into a search box — Google, YouTube, Play Store and the rest. Browsers Deadbolt can't read are closed while words or sites are blocked.",
+        "Blocked when they appear in a browser's address bar or are typed into a search box: Google, YouTube, Play Store and the rest. Browsers Deadbolt can't read are closed while words or sites are blocked.",
     ) {
         ChipList(setup.keywords) { i -> setup.keywords.removeAt(i); setup.save() }
         AddField("e.g. minecraft") { text ->
@@ -305,7 +305,7 @@ fun SetupScreen(perms: Protection.Status) {
                     else BlockStore.start(ctx, setup.durationMs, setup.blocklist)
                     error = if (started) null else "Couldn't start: pick something to block and a time or password."
                     if (started) { password = ""; confirm = "" }
-                }) { Text("Start — I can't undo this", color = Ink.red, fontWeight = FontWeight.Bold) }
+                }) { Text("Start. I can't undo this", color = Ink.red, fontWeight = FontWeight.Bold) }
             },
             dismissButton = { TextButton({ confirming = false }) { Text("Cancel", color = Ink.cream) } },
         )

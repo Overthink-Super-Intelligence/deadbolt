@@ -169,7 +169,7 @@ public struct BlockState: Codable {
 }
 
 /// Dropped into the inbox by the app or CLI. The daemon only ever accepts
-/// requests that make a block *stronger* (start, extend, add items) — plus, for a
+/// requests that make a block *stronger* (start, extend, add items), plus, for a
 /// password block, `unlock` with the right password. There is no "stop".
 public struct BlockRequest: Codable {
     public enum Action: String, Codable { case start, extend, add, unlock }
@@ -307,7 +307,7 @@ public extension Blocklist {
 // MARK: - /etc/hosts section (used by the daemon)
 
 public enum HostsFile {
-    public static let beginMarker = "# >>> Deadbolt — managed automatically, edits are reverted >>>"
+    public static let beginMarker = "# >>> Deadbolt: managed automatically, edits are reverted >>>"
     public static let endMarker = "# <<< Deadbolt <<<"
 
     static let aliases: [String: [String]] = [

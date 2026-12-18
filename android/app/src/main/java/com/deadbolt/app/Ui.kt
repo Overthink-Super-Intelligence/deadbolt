@@ -235,7 +235,7 @@ fun AddField(placeholder: String, onAdd: (String) -> Boolean) {
 }
 
 /**
- * The padlock whose body is a timer dial — the same drawing as the app icon, in dark inks.
+ * The padlock whose body is a timer dial: the same drawing as the app icon, in dark inks.
  * [fraction] is the share of the block still to go; the red wedge shrinks clockwise.
  */
 @Composable

@@ -29,7 +29,7 @@ extension Color {
 // MARK: - Type
 
 enum Typo {
-    /// Page titles: compressed, heavy, uppercase — like a printed poster headline.
+    /// Page titles: compressed, heavy, uppercase, like a printed poster headline.
     static func display(_ size: CGFloat) -> Font { .system(size: size, weight: .black).width(.compressed) }
     static let label = Font.system(size: 10.5, weight: .heavy)
     static func mono(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font { .system(size: size, weight: weight, design: .monospaced) }
@@ -47,7 +47,7 @@ struct Eyebrow: View {
 
 // MARK: - Buttons
 
-/// Flat button with a hard, unblurred offset shadow — like a misprinted second ink.
+/// Flat button with a hard, unblurred offset shadow, like a misprinted second ink.
 struct PrintButton: ButtonStyle {
     enum Kind { case primary, plain, selected, quiet }
     var kind: Kind = .plain

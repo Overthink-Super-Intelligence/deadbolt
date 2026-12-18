@@ -11,14 +11,14 @@ USER_NAME="${SUDO_USER:-$(stat -f %Su /dev/console)}"
 USER_ID="$(id -u "$USER_NAME")"
 
 if grep -q '"active" : true' "$SUPPORT/state.json" 2>/dev/null; then
-  echo "A block is running — Deadbolt can't be reinstalled until the timer ends."; exit 1
+  echo "A block is running. Deadbolt can't be reinstalled until the timer ends."; exit 1
 fi
 
 # Deadbolt used to be called MacBlock. Remove that install if it's still here.
 OLD_SUPPORT="/Library/Application Support/MacBlock"
 if [[ -e "$OLD_SUPPORT" || -e /Library/LaunchDaemons/com.macblock.daemon.plist ]]; then
   if grep -q '"active" : true' "$OLD_SUPPORT/state.json" 2>/dev/null; then
-    echo "A MacBlock block is still running — wait for it to end, then run this again."; exit 1
+    echo "A MacBlock block is still running. Wait for it to end, then run this again."; exit 1
   fi
   echo "==> Removing the old MacBlock install"
   launchctl bootout system/com.macblock.daemon 2>/dev/null || true
@@ -88,4 +88,4 @@ ln -sf "$PWD/build/deadboltctl" /usr/local/bin/deadboltctl
 echo
 echo "Done. Open /Applications/Deadbolt.app to start a block."
 echo "The first time a block checks your browsers, macOS will ask to let"
-echo "DeadboltAgent control Safari/Chrome — click Allow, or those browsers get closed."
+echo "DeadboltAgent control Safari/Chrome. Click Allow, or those browsers get closed."

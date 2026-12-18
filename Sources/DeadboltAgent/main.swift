@@ -1,4 +1,4 @@
-// DeadboltAgent — runs in the logged-in user's session (LaunchAgent).
+// DeadboltAgent: runs in the logged-in user's session (LaunchAgent).
 //
 // During a block it reads every open tab in supported browsers once a second
 // and sends any tab whose URL contains a blocked word or site to the block

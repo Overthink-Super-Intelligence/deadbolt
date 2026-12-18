@@ -14,7 +14,7 @@ struct BlocksPage: View {
             if model.blocks.isEmpty {
                 Card {
                     EmptyState(icon: "lock.shield", title: "No blocks yet",
-                               message: "Make one for each kind of focus — “Deep work”, “Exams”, “No games”.")
+                               message: "Make one for each kind of focus: “Deep work”, “Exams”, “No games”.")
                     Button("New block…") { model.newBlock() }.buttonStyle(PrintButton(kind: .primary))
                         .frame(maxWidth: .infinity).padding(.bottom, 8)
                 }

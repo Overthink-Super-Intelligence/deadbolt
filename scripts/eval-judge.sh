@@ -12,7 +12,7 @@ pass=0; fail=0; wrong_blocks=0
 while IFS=$'\t' read -r expected task kind content _group; do
   [[ "$expected" == "expected" || -z "$expected" ]] && continue
   out="$("$CTL" judge "$task" "$kind" "$content" 2>&1)"
-  got="${out%% *}"
+  got="${out%%:*}"
   if [[ "$got" == "$expected" ]]; then
     pass=$((pass+1)); echo "ok    $expected  $kind: $content"
   else
