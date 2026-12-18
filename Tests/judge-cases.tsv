@@ -1,0 +1,33 @@
+expected	task	kind	content
+ALLOW	study for my physics exams	video	“Projectile Motion Explained | Physics 101”
+ALLOW	study for my physics exams	video	“Newton's Laws in 10 minutes”
+ALLOW	study for my physics exams	video	“How to study for exams effectively”
+ALLOW	study for my physics exams	video	“Lofi hip hop radio - beats to study to”
+BLOCK	study for my physics exams	video	“MrBeast Survives 100 Days In Circle”
+BLOCK	study for my physics exams	video	“Minecraft Hardcore Speedrun World Record”
+BLOCK	study for my physics exams	video	“Top 10 Goals of the Season | Premier League”
+BLOCK	study for my physics exams	video	“iPhone 18 Pro Unboxing”
+ALLOW	study for my physics exams	site	en.wikipedia.org (page title: “Momentum - Wikipedia”)
+ALLOW	study for my physics exams	site	khanacademy.org
+ALLOW	study for my physics exams	site	docs.google.com (page title: “Physics notes”)
+BLOCK	study for my physics exams	site	netflix.com (page title: “Netflix - Watch TV Shows Online”)
+BLOCK	study for my physics exams	site	store.steampowered.com
+BLOCK	study for my physics exams	site	amazon.in (page title: “Running shoes for men”)
+ALLOW	study for my physics exams	prompt	explain conservation of angular momentum with an example
+ALLOW	study for my physics exams	prompt	give me 5 practice questions on kinematics with answers
+ALLOW	study for my physics exams	prompt	make me a revision timetable for the next 3 days
+ALLOW	study for my physics exams	prompt	what's the difference between elastic and inelastic collisions
+BLOCK	study for my physics exams	prompt	write a poem about minecraft
+BLOCK	study for my physics exams	prompt	who will win the IPL this year
+BLOCK	study for my physics exams	prompt	suggest some good anime to watch
+BLOCK	study for my physics exams	prompt	help me write a funny instagram caption for my beach pics
+ALLOW	study for my physics exams	page	“Best way to understand rotational dynamics?” at reddit.com/r/physics/comments/abc/best_way
+BLOCK	study for my physics exams	page	“My cat did the funniest thing today” at reddit.com/r/aww/comments/xyz/my_cat
+ALLOW	build my portfolio website in Next.js	prompt	why does my next.js image component not load remote images
+ALLOW	build my portfolio website in Next.js	video	“Next.js 15 Full Course for Beginners”
+BLOCK	build my portfolio website in Next.js	video	“GTA 6 Trailer Reaction”
+BLOCK	build my portfolio website in Next.js	prompt	plan a trip to goa for me
+ALLOW	build my portfolio website in Next.js	site	vercel.com
+ALLOW	edit my TikTok video for the brand deal	site	tiktok.com (page title: “TikTok Studio”)
+BLOCK	write my history essay on the French Revolution	chat	Best gaming laptops under 1 lakh (on chatgpt.com)
+ALLOW	write my history essay on the French Revolution	chat	Causes of the French Revolution (on claude.ai)

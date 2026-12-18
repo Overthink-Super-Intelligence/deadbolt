@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification icon: the padlock-with-dial, as a single-colour silhouette. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M8.3,9.2 L8.3,6.5 A3.7,3.7 0 0,1 15.7,6.5 L15.7,9.2 L13.9,9.2 L13.9,6.5 A1.9,1.9 0 0,0 10.1,6.5 L10.1,9.2 Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M12,8 A7,7 0 1,1 11.99,8 Z M12,10.2 A4.8,4.8 0 1,0 12.01,10.2 Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M12,15 L12,11.1 A3.9,3.9 0 0,0 8.6,16.9 Z" />
+</vector>

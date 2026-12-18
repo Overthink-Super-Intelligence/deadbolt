@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Deadbolt</string>
+    <string name="accessibility_description">Deadbolt uses this to block the apps, websites and searches you choose, only while a block you started is running. It also stops Deadbolt from being switched off until the timer ends. Nothing you see or type is stored or sent anywhere.</string>
+</resources>
