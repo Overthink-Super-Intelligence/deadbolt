@@ -11,6 +11,11 @@ final class TaskChecker: @unchecked Sendable {
     private var queued = Set<String>()
     private var retryAt: [String: Date] = [:]
     private var busy = false
+    /// Identifies the request in flight, so a late answer from one that timed out is ignored.
+    private var inFlight = 0
+    /// A model call that hasn't answered by then is given up on and retried. One call that
+    /// never returned used to stop every later check, since they run one at a time.
+    private let timeoutSeconds: Double = 15
     /// Why the model can't be used right now (nil = it can). Rechecked every 10 seconds.
     private(set) var modelProblem: String? = Judge.unavailableReason
     private var lastModelCheck = Date()
@@ -42,6 +47,17 @@ final class TaskChecker: @unchecked Sendable {
         guard !busy, let task, !queue.isEmpty else { return }
         let item = queue.removeFirst()
         busy = true
+        inFlight += 1
+        let id = inFlight
+        DispatchQueue.main.asyncAfter(deadline: .now() + timeoutSeconds) {
+            guard self.busy, self.inFlight == id else { return }
+            print("model didn't answer about \(item.key) in \(Int(self.timeoutSeconds))s, will retry in 20s")
+            self.inFlight += 1
+            self.busy = false
+            self.queued.remove(item.key)
+            self.retryAt[item.key] = Date().addingTimeInterval(20)
+            self.pump()
+        }
         Task {
             var result: TaskVerdict?
             var retry = false
@@ -60,6 +76,7 @@ final class TaskChecker: @unchecked Sendable {
                 print("judge failed for \(item.key): \(error)")
             }
             DispatchQueue.main.async {
+                guard self.inFlight == id else { return }  // timed out; already retried
                 self.busy = false
                 self.queued.remove(item.key)
                 guard self.task == task else { self.pump(); return }
