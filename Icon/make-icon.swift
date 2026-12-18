@@ -9,6 +9,7 @@
 // Usage:
 //   swift Icon/make-icon.swift Icon/icon-1024.png          (Mac icon, 1024×1024)
 //   swift Icon/make-icon.swift --android android/app/src/main/res
+//   swift Icon/make-icon.swift --banner Icon/banner.png      (README header, 1600×520)
 import AppKit
 import CoreGraphics
 import CoreText
@@ -155,8 +156,8 @@ func drawGrid(_ ctx: CGContext, canvas: CGFloat, cols: Int, area: CGRect, textur
     }
 }
 
-func newContext(_ n: Int) -> CGContext {
-    CGContext(data: nil, width: n, height: n, bitsPerComponent: 8, bytesPerRow: 0,
+func newContext(_ n: Int, height: Int? = nil) -> CGContext {
+    CGContext(data: nil, width: n, height: height ?? n, bitsPerComponent: 8, bytesPerRow: 0,
               space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
 }
 
@@ -214,8 +215,58 @@ func androidIcons(_ resDir: String) {
     }
 }
 
+// MARK: - README banner
+
+/// Draws `text` with its left edge at x and baseline at y (origin bottom left).
+func drawText(_ ctx: CGContext, _ text: String, font: String, size: CGFloat, color: CGColor, x: CGFloat, y: CGFloat,
+              kern: CGFloat = 0) -> CGFloat {
+    let s = NSAttributedString(string: text, attributes: [
+        NSAttributedString.Key(kCTFontAttributeName as String): CTFontCreateWithName(font as CFString, size, nil),
+        NSAttributedString.Key(kCTForegroundColorAttributeName as String): color,
+        NSAttributedString.Key(kCTKernAttributeName as String): kern,
+    ])
+    let line = CTLineCreateWithAttributedString(s)
+    ctx.textPosition = CGPoint(x: x, y: y)
+    CTLineDraw(line, ctx)
+    return CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
+}
+
+func banner(_ path: String) {
+    let w: CGFloat = 1600, h: CGFloat = 520
+    let ctx = newContext(Int(w), height: Int(h))
+    let tile = CGRect(x: 0, y: 0, width: w, height: h)
+    let tilePath = CGPath(roundedRect: tile, cornerWidth: 36, cornerHeight: 36, transform: nil)
+    ctx.addPath(tilePath); ctx.clip()
+    ctx.setFillColor(screen); ctx.fill(tile)
+    let glow = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
+                          colors: [rgb(0x2A2622), rgb(0x171513)] as CFArray, locations: [0, 1])!
+    ctx.drawRadialGradient(glow, startCenter: CGPoint(x: 330, y: 330), startRadius: 0,
+                           endCenter: CGPoint(x: 330, y: 330), endRadius: 700, options: [])
+
+    // The lock, drawn exactly like the icon, then placed on the left.
+    let lock = newContext(1024)
+    drawGrid(lock, canvas: 1024, cols: 44, area: CGRect(x: 130, y: 118, width: 764, height: 764), textured: false)
+    ctx.interpolationQuality = .high
+    ctx.draw(lock.makeImage()!, in: CGRect(x: 70, y: (h - 470) / 2, width: 470, height: 470))
+
+    // Wordmark, with the app's blinking red cursor (drawn lit).
+    let x: CGFloat = 600
+    let wordW = drawText(ctx, "DEADBOLT", font: "Menlo-Bold", size: 138, color: cream, x: x, y: 268, kern: 4)
+    ctx.setFillColor(red); ctx.fill(CGRect(x: x + wordW + 14, y: 262, width: 62, height: 14))
+    _ = drawText(ctx, "a Mac blocker you can't stop early", font: "Menlo-Regular", size: 40,
+                 color: rgb(0xEFE5CF, 0.78), x: x + 4, y: 186)
+    _ = drawText(ctx, "+ on-device AI that blocks what's off-task", font: "Menlo-Regular", size: 30,
+                 color: rgb(0xE5432A, 0.95), x: x + 4, y: 128)
+
+    ctx.setFillColor(rgb(0x000000, 0.10))
+    for y in stride(from: 0, to: Int(h), by: 6) { ctx.fill(CGRect(x: 0, y: CGFloat(y), width: w, height: 2)) }
+    save(ctx, path)
+}
+
 let args = Array(CommandLine.arguments.dropFirst())
-if args.first == "--android" {
+if args.first == "--banner" {
+    banner(args.dropFirst().first ?? "Icon/banner.png")
+} else if args.first == "--android" {
     androidIcons(args.dropFirst().first ?? "android/app/src/main/res")
 } else {
     macIcon(args.first ?? "icon.png")

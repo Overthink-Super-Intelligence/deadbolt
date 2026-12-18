@@ -1,20 +1,15 @@
-<p align="center"><img src="Icon/icon-1024.png" width="160" alt="Deadbolt icon: a padlock with a timer dial, drawn in ASCII characters"></p>
+<p align="center"><img src="Icon/banner.png" alt="Deadbolt: a Mac blocker you can't stop early, with on-device AI that blocks what's off-task"></p>
 
-```text
-     .------.
-    / .----. \
-    | |    | |
-  .-'-'----'-'-.
- /   .-''''-.   \     ____  _____    _    ____  ____   ___  _   _____
-|   / ###    \   |   |  _ \| ____|  / \  |  _ \| __ ) / _ \| | |_   _|
-|  | #####    |  |   | | | |  _|   / _ \ | | | |  _ \| | | | |   | |
-|  | ###o---  |  |   | |_| | |___ / ___ \| |_| | |_) | |_| | |___| |
-|   \ ###    /   |   |____/|_____/_/   \_\____/|____/ \___/|_____|_|
- \   '-....-'   /
-  '-..________.-'    a mac blocker you can't stop early
-```
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS-14%2B-171513?style=flat-square" alt="macOS 14+">
+  <img src="https://img.shields.io/badge/Task%20mode-macOS%2026%20%2B%20Apple%20Intelligence-E5432A?style=flat-square" alt="Task mode needs macOS 26 and Apple Intelligence">
+  <img src="https://img.shields.io/badge/Android-too-171513?style=flat-square" alt="Android version included">
+  <img src="https://img.shields.io/badge/license-GPL--3.0-171513?style=flat-square" alt="GPL-3.0">
+</p>
 
-# Deadbolt
+<p align="center"><b>Tell it what you're working on. It blocks everything else, even your off-task prompts to Claude and ChatGPT.</b><br>Runs fully on your Mac. No account, no cloud, no stop button.</p>
+
+## What it does
 
 Blocks apps, websites and search words on your Mac. A block has no stop button. It ends one of two ways, whichever you pick when you start it:
 
