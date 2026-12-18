@@ -30,12 +30,7 @@ final class TaskModeTests: XCTestCase {
         XCTAssertFalse(isPlaceholderTitle("Minecraft speedrun - YouTube"))
     }
 
-    func testVerdictParsing() {
-        XCTAssertEqual(Judge.parseVerdict("BLOCK\nThis is a gaming video."), TaskVerdict(allowed: false, reason: "This is a gaming video."))
-        XCTAssertEqual(Judge.parseVerdict("ALLOW\nPhysics lecture."), TaskVerdict(allowed: true, reason: "Physics lecture."))
-        XCTAssertEqual(Judge.parseVerdict("**BLOCK** - unrelated").allowed, false)
-        XCTAssertEqual(Judge.parseVerdict("Decision: BLOCK\nReason: off topic"), TaskVerdict(allowed: false, reason: "off topic"))
-        XCTAssertEqual(Judge.parseVerdict("I think so").allowed, true)
+    func testPlanNumberParsing() {
         XCTAssertEqual(Judge.parseNumbers("2, 5, 9, 2, 40", count: 10), [1, 4, 8])
         XCTAssertEqual(Judge.parseNumbers("NONE", count: 10), [])
     }

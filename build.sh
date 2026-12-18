@@ -11,7 +11,9 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 # Icon: regenerate Icon/AppIcon.icns from Icon/make-icon.swift if it's missing.
 if [[ ! -f Icon/AppIcon.icns ]]; then
   tmp="$(mktemp -d)"; set_dir="$tmp/AppIcon.iconset"; mkdir "$set_dir"
-  swift Icon/make-icon.swift Icon/icon-1024.png
+  # Compiled rather than run with `swift file.swift`, whose interpreter can crash on it.
+  xcrun swiftc -O Icon/make-icon.swift -o "$tmp/make-icon"
+  "$tmp/make-icon" Icon/icon-1024.png
   for s in 16 32 128 256 512; do
     sips -z $s $s Icon/icon-1024.png --out "$set_dir/icon_${s}x${s}.png" >/dev/null
     sips -z $((s*2)) $((s*2)) Icon/icon-1024.png --out "$set_dir/icon_${s}x${s}@2x.png" >/dev/null

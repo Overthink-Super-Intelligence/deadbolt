@@ -31,3 +31,15 @@ ALLOW	build my portfolio website in Next.js	site	vercel.com
 ALLOW	edit my TikTok video for the brand deal	site	tiktok.com (page title: “TikTok Studio”)
 BLOCK	write my history essay on the French Revolution	chat	Best gaming laptops under 1 lakh (on chatgpt.com)
 ALLOW	write my history essay on the French Revolution	chat	Causes of the French Revolution (on claude.ai)
+ALLOW	learn to play guitar	video	“Wonderwall chords tutorial for beginners”
+BLOCK	learn to play guitar	video	“Funniest fails of the year compilation”
+ALLOW	learn to play guitar	prompt	how do I stop my fingers hurting when I press strings
+BLOCK	learn to play guitar	prompt	write a breakup text for my girlfriend
+ALLOW	prepare for my Google software engineering interview	prompt	give me a mock system design question about a URL shortener
+ALLOW	prepare for my Google software engineering interview	site	leetcode.com
+BLOCK	prepare for my Google software engineering interview	video	“Taylor Swift Eras Tour full concert”
+BLOCK	prepare for my Google software engineering interview	prompt	what should I gift my mom for her birthday
+ALLOW	file my income tax return	prompt	how do I calculate HRA exemption on rent
+ALLOW	file my income tax return	site	incometax.gov.in
+BLOCK	file my income tax return	site	myntra.com (page title: “Sneakers sale”)
+BLOCK	file my income tax return	chat	Best anime of 2026 (on gemini.google.com)

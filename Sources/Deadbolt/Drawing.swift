@@ -120,3 +120,44 @@ struct FlowLayout: Layout {
         return (CGSize(width: maxX, height: y + rowHeight), positions)
     }
 }
+
+// MARK: - ASCII logo (matches the app icon)
+
+/// The padlock-with-a-timer in characters. The red part is the time left.
+struct AsciiLock: View {
+    var size: CGFloat = 7.5
+    var body: some View {
+        let c = Ink.cream, r = Ink.red
+        let lines: [[(String, Color)]] = [
+            [("  .--.  ", c)],
+            [("  |  |  ", c)],
+            [(".-'--'-.", c)],
+            [("|", c), ("##", r), ("o-  ", c), ("|", c)],
+            [("|", c), ("##", r), ("    ", c), ("|", c)],
+            [("'-....-'", c)],
+        ]
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, parts in
+                parts.reduce(Text("")) { $0 + Text($1.0).foregroundColor($1.1) }
+            }
+        }
+        .font(.system(size: size, weight: .bold, design: .monospaced))
+        .fixedSize()
+        .accessibilityLabel("Deadbolt")
+    }
+}
+
+/// "DEADBOLT" in monospace with a blinking red cursor.
+struct AsciiWordmark: View {
+    var size: CGFloat = 19
+    @State private var on = true
+    var body: some View {
+        HStack(spacing: 1) {
+            Text("DEADBOLT").font(.system(size: size, weight: .heavy, design: .monospaced))
+            Rectangle().fill(Ink.red).frame(width: size * 0.5, height: size * 0.13)
+                .offset(y: size * 0.36).opacity(on ? 1 : 0)
+        }
+        .onReceive(Timer.publish(every: 0.6, on: .main, in: .common).autoconnect()) { _ in on.toggle() }
+        .accessibilityHidden(true)
+    }
+}

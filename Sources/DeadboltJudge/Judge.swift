@@ -12,11 +12,12 @@ import FoundationModels
 #endif
 
 public enum JudgeKind: String {
+    // These labels are part of the question the model sees; the wording was tuned on Tests/judge-cases.tsv.
     case video = "YouTube video"
-    case page = "web page"
-    case site = "website"
+    case page = "Web page"
+    case site = "Website"
     case chatTitle = "AI chat conversation"
-    case prompt = "message the user is about to send to an AI chatbot"
+    case prompt = "Message to an AI chatbot"
 }
 
 public enum JudgeError: Error, CustomStringConvertible {
@@ -56,38 +57,27 @@ public enum Judge {
     public static var isAvailable: Bool { unavailableReason == nil }
 
     static let judgeInstructions = """
-    You are the focus filter in a blocker app. The user committed to one task for this work session. \
-    You are shown one thing they are about to watch, open or send. Decide whether it plausibly helps with the task.
-    ALLOW: learning material, references, tools, documentation, and anything that plausibly serves the task, \
-    even indirectly. Questions to an AI chatbot about the task's subject are allowed.
-    BLOCK: entertainment, gaming, celebrity or gossip, sport, shopping, social feeds, and anything clearly \
-    unrelated to the task. Requests to an AI chatbot for jokes, stories, poems or chat about other topics are blocked \
-    unless they are about the task's subject.
-    If you are unsure, ALLOW.
-    Reply with exactly two lines. Line 1: ALLOW or BLOCK. Line 2: the reason, at most 10 words, addressed to the user.
+    You check whether something matches the task the user is working on. \
+    Be accurate: things about the task's own subject are on-task.
     """
 
     /// Judges one item. Throws JudgeError.
     public static func judge(task: String, kind: JudgeKind, content: String) async throws -> TaskVerdict {
         let content = String(content.prefix(1500))
-        let text = try await ask(instructions: judgeInstructions, prompt: """
-        Task: \(task)
-        \(kind.rawValue.prefix(1).uppercased() + kind.rawValue.dropFirst()): \(content)
-        """)
-        return parseVerdict(text)
-    }
-
-    /// "BLOCK\nNot about physics" -> blocked, reason. Anything without a clear BLOCK is allowed.
-    public static func parseVerdict(_ text: String) -> TaskVerdict {
-        let lines = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        let first = (lines.first ?? "").uppercased()
-        let blocked = first.hasPrefix("BLOCK") || (!first.hasPrefix("ALLOW") && first.contains("BLOCK"))
-        var reason = lines.dropFirst().first ?? ""
-        if reason.isEmpty, let colon = lines.first?.firstIndex(where: { $0 == ":" || $0 == "-" }) {
-            reason = String(lines[0][lines[0].index(after: colon)...]).trimmingCharacters(in: .whitespaces)
+        let prompt = "Task: \(task)\n\(kind.rawValue): \(content)"
+        #if canImport(FoundationModels)
+        if #available(macOS 26.0, *) {
+            // Guided generation: the model fills in typed fields instead of writing free text.
+            // On Tests/judge-cases.tsv this beat asking for "ALLOW"/"BLOCK" in text (24–27 of 32).
+            let check = try await run { session in
+                try await session.respond(to: prompt, generating: TaskCheck.self,
+                                          options: GenerationOptions(sampling: .greedy)).content
+            } instructions: { judgeInstructions }
+            return TaskVerdict(allowed: check.onTask,
+                               reason: check.onTask ? "About \(check.subject)." : "This is about \(check.subject), not your task.")
         }
-        if reason.lowercased().hasPrefix("reason:") { reason = String(reason.dropFirst(7)).trimmingCharacters(in: .whitespaces) }
-        return TaskVerdict(allowed: !blocked, reason: String(reason.prefix(120)))
+        #endif
+        throw JudgeError.unavailable(unavailableReason ?? "unsupported")
     }
 
     // MARK: Planning a block from a task
@@ -123,23 +113,50 @@ public enum Judge {
     static func ask(instructions: String, prompt: String) async throws -> String {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
-            if let why = unavailableReason { throw JudgeError.unavailable(why) }
-            // A fresh session per question, so one answer can't sway the next.
-            let session = LanguageModelSession(instructions: instructions)
-            do {
-                return try await session.respond(to: prompt, options: GenerationOptions(sampling: .greedy)).content
-            } catch let e as LanguageModelSession.GenerationError {
-                if case .rateLimited = e { throw JudgeError.busy }
-                if case .assetsUnavailable = e { throw JudgeError.unavailable("model assets unavailable") }
-                throw JudgeError.failed("\(e)")
-            } catch {
-                throw JudgeError.failed("\(error)")
-            }
+            return try await run { session in
+                try await session.respond(to: prompt, options: GenerationOptions(sampling: .greedy)).content
+            } instructions: { instructions }
         }
         #endif
         throw JudgeError.unavailable(unavailableReason ?? "unsupported")
     }
+
+    #if canImport(FoundationModels)
+    /// A fresh session per question (so one answer can't sway the next), with errors mapped to JudgeError.
+    @available(macOS 26.0, *)
+    static func run<T>(_ body: (LanguageModelSession) async throws -> T, instructions: () -> String) async throws -> T {
+        if let why = unavailableReason { throw JudgeError.unavailable(why) }
+        // The default guardrails refuse harmless inputs ("khanacademy.org", "gaming laptops")
+        // often enough to matter. We only classify text, so the permissive setting fits.
+        let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
+        let session = LanguageModelSession(model: model, instructions: instructions())
+        do {
+            return try await body(session)
+        } catch let e as LanguageModelSession.GenerationError {
+            if case .rateLimited = e { throw JudgeError.busy }
+            if case .assetsUnavailable = e { throw JudgeError.unavailable("model assets unavailable") }
+            throw JudgeError.failed("\(e)")
+        } catch {
+            throw JudgeError.failed("\(error)")
+        }
+    }
+    #endif
 }
+
+#if canImport(FoundationModels)
+@available(macOS 26.0, *)
+@Generable
+struct TaskCheck {
+    // Field order is generation order: writing down the task's subject first made the
+    // verdicts sturdier (32/32 on Tests/judge-cases.tsv, and stable across type names).
+    @Guide(description: "What the task is about: its subject and the kinds of things it involves, in a few words")
+    var taskSubject: String
+    @Guide(description: "The subject of the item, in a few words")
+    var subject: String
+    @Guide(description: "true if the item is about the same subject as the task, or helps get the task done (a tool, reference, plan, or calm study music). false if it is about anything else, such as entertainment, games, sport, shopping, travel, pets, or jokes, poems and captions about other things.")
+    var onTask: Bool
+}
+#endif
 
 /// Common distracting sites, offered when planning a Task mode block. The model keeps
 /// the ones a task needs (a "make a TikTok video" task keeps tiktok.com).

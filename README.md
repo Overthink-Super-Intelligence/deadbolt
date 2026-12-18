@@ -1,3 +1,19 @@
+<p align="center"><img src="Icon/icon-1024.png" width="160" alt="Deadbolt icon: a padlock with a timer dial, drawn in ASCII characters"></p>
+
+```text
+     .------.
+    / .----. \
+    | |    | |
+  .-'-'----'-'-.
+ /   .-''''-.   \     ____  _____    _    ____  ____   ___  _   _____
+|   / ###    \   |   |  _ \| ____|  / \  |  _ \| __ ) / _ \| | |_   _|
+|  | #####    |  |   | | | |  _|   / _ \ | | | |  _ \| | | | |   | |
+|  | ###o---  |  |   | |_| | |___ / ___ \| |_| | |_) | |_| | |___| |
+|   \ ###    /   |   |____/|_____/_/   \_\____/|____/ \___/|_____|_|
+ \   '-....-'   /
+  '-..________.-'    a mac blocker you can't stop early
+```
+
 # Deadbolt
 
 Blocks apps, websites and search words on your Mac. A block has no stop button. It ends one of two ways, whichever you pick when you start it:

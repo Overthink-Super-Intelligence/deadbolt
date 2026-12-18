@@ -87,8 +87,8 @@ struct Sidebar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 10) {
-                LockDial(fraction: 0.7).frame(width: 24, height: 33)
-                Text("DEADBOLT").font(Typo.display(27)).tracking(0.6)
+                AsciiLock()
+                AsciiWordmark()
             }
             .padding(.horizontal, 20)
             .padding(.top, 50)
