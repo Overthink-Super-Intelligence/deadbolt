@@ -155,18 +155,24 @@ func redirect(_ b: Browser, window w: Int, tab t: Int, reason: String? = nil) ->
 
 // MARK: - Task mode
 
-/// The last URL and title seen in each tab, to spot a stale title (see `isStaleTitle`).
-var lastSeen: [String: (url: String, title: String)] = [:]
+/// Per tab: its URL and title, and the real title of the page it showed before.
+struct SeenTab { var url: String; var title: String; var previousTitle: String }
+var seenTabs: [String: SeenTab] = [:]
 
-/// Right after a tab moves to a new page, its title can still be the old page's for a moment.
-/// Judging that would pin the old page's verdict on the new one for the rest of the block.
+/// Right after a tab moves to a new page, its title can still be the old page's for a while
+/// (Safari goes old title, address, old title again, then the new one). Judging then would
+/// pin the old page's verdict on the new page, so wait while the title is the previous page's.
 func isStaleTitle(_ tab: Tab, browser: String) -> Bool {
     let slot = "\(browser) \(tab.window) \(tab.tab)"
-    if let prev = lastSeen[slot], prev.url != tab.url, prev.title == tab.title, !tab.title.isEmpty {
-        return true // new URL, old title: wait for the new one (keep the old pair to compare against)
+    var seen = seenTabs[slot] ?? SeenTab(url: tab.url, title: tab.title, previousTitle: "")
+    if seen.url != tab.url {
+        let last = isPlaceholderTitle(seen.title) ? seen.previousTitle : seen.title
+        seen = SeenTab(url: tab.url, title: tab.title, previousTitle: last)
+    } else {
+        seen.title = tab.title
     }
-    lastSeen[slot] = (tab.url, tab.title)
-    return false
+    seenTabs[slot] = seen
+    return !tab.title.isEmpty && tab.title == seen.previousTitle
 }
 
 /// Why this tab should be blocked for not fitting the task, or nil (allowed, or not judged yet).
