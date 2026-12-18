@@ -7,6 +7,9 @@
 // Return or click is replayed and the message goes. Off-task: it's dropped and a
 // notice says why. The text stays in the box so you can rewrite it.
 //
+// The model sometimes blocks real work, so pressing Return (or Send) again on the
+// same blocked text within a few seconds sends it anyway — a few times per block.
+//
 // The tap runs on its own thread, so a slow browser script on the main thread
 // never delays your typing.
 
@@ -33,6 +36,11 @@ final class PromptGate: @unchecked Sendable {
     private var cache: [String: TaskVerdict] = [:]
     private var checking = false
     private var swallowNextMouseUp = false
+    /// The last blocked prompt and when, for "send anyway".
+    private var lastBlocked: (text: String, at: Date)?
+    private var overridesUsed = 0
+    static let maxOverrides = 3
+    static let overrideWindow: TimeInterval = 8
 
     private var tap: CFMachPort?
     private var thread: Thread?
@@ -43,7 +51,7 @@ final class PromptGate: @unchecked Sendable {
     /// Main thread, every tick.
     func update(task: String?, modelOK: Bool) {
         lock.lock()
-        if task != _task { cache = [:] }
+        if task != _task { cache = [:]; lastBlocked = nil; overridesUsed = 0 }
         _task = task
         _modelOK = modelOK
         lock.unlock()
@@ -120,12 +128,26 @@ final class PromptGate: @unchecked Sendable {
         let cached = cache[text]
         let busy = checking
         if cached == nil && !busy { checking = true }
-        if type == .leftMouseDown { swallowNextMouseUp = cached?.allowed != true }
+        // "Send anyway": the same blocked text again, soon after, with overrides left.
+        var override = false
+        if cached?.allowed == false, let last = lastBlocked, last.text == text,
+           Date().timeIntervalSince(last.at) <= Self.overrideWindow, overridesUsed < Self.maxOverrides {
+            override = true
+            overridesUsed += 1
+            lastBlocked = nil
+        }
+        let left = Self.maxOverrides - overridesUsed
+        if type == .leftMouseDown { swallowNextMouseUp = cached?.allowed != true && !override }
         lock.unlock()
 
         if let cached {
             if cached.allowed { return pass }
-            notify("Not sent — off-task. \(cached.reason)\nYour task: \(task)", alert: true)
+            if override {
+                print("prompt sent anyway (\(left) left): \(cached.reason)")
+                notify("Sent anyway. \(left == 0 ? "That was your last one this block." : "\(left) left this block.")", seconds: 3)
+                return pass
+            }
+            notifyBlocked(text: text, reason: cached.reason, task: task)
             return nil
         }
         if busy { return nil } // already checking a prompt; ignore repeat presses
@@ -162,7 +184,7 @@ final class PromptGate: @unchecked Sendable {
                     self.replay(replay)
                 }
             } else {
-                self.notify("Not sent — off-task. \(verdict.reason)\nYour task: \(task)", alert: true)
+                self.notifyBlocked(text: text, reason: verdict.reason, task: task)
             }
         }
         return nil
@@ -184,6 +206,18 @@ final class PromptGate: @unchecked Sendable {
             down.post(tap: .cgSessionEventTap)
             up.post(tap: .cgSessionEventTap)
         }
+    }
+
+    /// The off-task notice, and the start of the "send anyway" window.
+    private func notifyBlocked(text: String, reason: String, task: String) {
+        let left = lock.withLock { () -> Int in
+            lastBlocked = (text, Date())
+            return Self.maxOverrides - overridesUsed
+        }
+        let hint = left > 0
+            ? "Wrong? Press Return again within \(Int(Self.overrideWindow))s to send anyway (\(left) left this block)."
+            : "No “send anyway” left this block — rewrite it to fit your task."
+        notify("Not sent — off-task. \(reason)\nYour task: \(task)\n\(hint)", seconds: Self.overrideWindow, alert: true)
     }
 
     private func notify(_ text: String, seconds: Double = 6, alert: Bool = false) {
