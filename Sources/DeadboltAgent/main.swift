@@ -108,7 +108,7 @@ func listTabs(_ b: Browser) -> Result<[Tab], Error>? {
                         try
                             set ttl to (item t of titles) as string
                         end try
-                        set end of out to ((w as string) & "|" & (t as string) & "|" & (item t of urls) & tab & ttl)
+                        set end of out to ((w as string) & "|" & (t as string) & "|" & (item t of urls) & (character id 9) & ttl)
                     end try
                 end repeat
             end try
