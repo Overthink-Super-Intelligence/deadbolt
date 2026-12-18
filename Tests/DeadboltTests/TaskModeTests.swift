@@ -30,9 +30,20 @@ final class TaskModeTests: XCTestCase {
         XCTAssertFalse(isPlaceholderTitle("Minecraft speedrun - YouTube"))
     }
 
-    func testPlanNumberParsing() {
-        XCTAssertEqual(Judge.parseNumbers("2, 5, 9, 2, 40", count: 10), [1, 4, 8])
-        XCTAssertEqual(Judge.parseNumbers("NONE", count: 10), [])
+    func testLikelyDistractions() {
+        func app(_ name: String, _ category: String?) -> InstalledApp { InstalledApp(key: name, name: name, category: category) }
+        XCTAssertTrue(isLikelyDistraction(app("Discord", "social-networking")))
+        XCTAssertTrue(isLikelyDistraction(app("BombSquad", "action-games")))
+        XCTAssertTrue(isLikelyDistraction(app("osu!", nil)))
+        XCTAssertFalse(isLikelyDistraction(app("LTspice", nil)))
+        XCTAssertFalse(isLikelyDistraction(app("zoom.us", "video")))
+        XCTAssertFalse(isLikelyDistraction(app("Audacity", "music")))
+        XCTAssertEqual(app("Discord", "social-networking").described, "Discord (social networking app)")
+        XCTAssertTrue(taskNeeds("chess.com", task: "practise chess openings"))
+        XCTAssertTrue(taskNeeds("lichess.org", task: "practise chess openings"))
+        XCTAssertFalse(taskNeeds("netflix.com", task: "Study for an Electronics end term"))
+        XCTAssertTrue(taskNeeds("netflix.com", task: "watch Netflix documentaries for film class"))
+        XCTAssertFalse(taskNeeds("x.com", task: "fix the x axis on my graph"))
     }
 
     func testTaskMergeNeverReplaced() {

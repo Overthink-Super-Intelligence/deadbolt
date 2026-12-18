@@ -263,32 +263,10 @@ final class Model: ObservableObject {
 
     /// Asks the on-device model which installed apps and common distracting sites to
     /// block for this task. Returns only new items; the user reviews them before saving.
-    func suggestBlocks(for task: String, existing: BlockSet) async throws -> (apps: [AppItem], sites: [String]) {
-        let installed = Model.installedApps().filter { app in !existing.apps.contains(where: { $0.key == app.key }) }
-        let appNames = try await Judge.pickDistractions(task: task, items: installed.map(\.name), what: "Apps on this Mac")
-        let apps = installed.filter { appNames.contains($0.name) }
-        let candidates = commonDistractingSites.filter { !existing.sites.contains($0) }
-        let sites = try await Judge.pickDistractions(task: task, items: candidates, what: "Websites")
-        return (apps, sites)
-    }
-
-    /// Apps in /Applications and ~/Applications, minus Apple's own and Deadbolt.
-    static func installedApps() -> [AppItem] {
-        let fm = FileManager.default
-        let dirs = ["/Applications", fm.homeDirectoryForCurrentUser.path + "/Applications"]
-        var out: [AppItem] = []
-        var seen = Set<String>()
-        for dir in dirs {
-            for name in (try? fm.contentsOfDirectory(atPath: dir)) ?? [] where name.hasSuffix(".app") {
-                let url = URL(fileURLWithPath: dir).appendingPathComponent(name)
-                let id = Bundle(url: url)?.bundleIdentifier ?? ""
-                if id.hasPrefix("com.apple.") || id.hasPrefix("com.deadbolt.") { continue }
-                let display = String(name.dropLast(4))
-                let key = id.isEmpty ? display : id
-                if seen.insert(key).inserted { out.append(AppItem(key: key, name: display)) }
-            }
-        }
-        return out.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    func suggestBlocks(for task: String, existing: BlockSet) -> (apps: [AppItem], sites: [String]) {
+        let apps = DeadboltCore.installedApps().filter { app in !existing.apps.contains(where: { $0.key == app.key }) }
+        let s = suggestedBlocks(task: task, apps: apps, sites: commonDistractingSites.filter { !existing.sites.contains($0) })
+        return (s.apps.map { AppItem(key: $0.key, name: $0.name) }, s.sites)
     }
 
     // MARK: Helpers

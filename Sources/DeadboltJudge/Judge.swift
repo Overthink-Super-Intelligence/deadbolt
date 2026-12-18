@@ -94,46 +94,7 @@ public enum Judge {
         throw JudgeError.unavailable(unavailableReason ?? "unsupported")
     }
 
-    // MARK: Planning a block from a task
-
-    static let planInstructions = """
-    You help someone set up a focus block. Given their task and a numbered list, reply with the numbers of the \
-    items that would distract from the task and are not needed for it: games, streaming, social media, chat apps \
-    unrelated to work, shopping. Keep anything the task plausibly needs, and anything you aren't sure about. \
-    Reply with the numbers only, separated by commas, or NONE.
-    """
-
-    /// Picks which of `items` (app names or domains) to block for this task.
-    public static func pickDistractions(task: String, items: [String], what: String) async throws -> [String] {
-        var picked: [String] = []
-        // The model's context is small: ask about a few dozen at a time.
-        for start in stride(from: 0, to: items.count, by: 40) {
-            let chunk = Array(items[start..<min(start + 40, items.count)])
-            let list = chunk.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n")
-            let text = try await ask(instructions: planInstructions, prompt: "Task: \(task)\n\(what):\n\(list)")
-            picked += parseNumbers(text, count: chunk.count).map { chunk[$0] }
-        }
-        return picked
-    }
-
-    static func parseNumbers(_ text: String, count: Int) -> [Int] {
-        var seen = Set<Int>()
-        return text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
-            .filter { (1...count).contains($0) && seen.insert($0).inserted }.map { $0 - 1 }
-    }
-
     // MARK: Model call
-
-    static func ask(instructions: String, prompt: String) async throws -> String {
-        #if canImport(FoundationModels)
-        if #available(macOS 26.0, *) {
-            return try await run { session in
-                try await session.respond(to: prompt, options: GenerationOptions(sampling: .greedy)).content
-            } instructions: { instructions }
-        }
-        #endif
-        throw JudgeError.unavailable(unavailableReason ?? "unsupported")
-    }
 
     #if canImport(FoundationModels)
     /// A fresh session per question (so one answer can't sway the next), with errors mapped to JudgeError.
@@ -174,13 +135,6 @@ struct TaskCheck {
 
 /// Common distracting sites, offered when planning a Task mode block. The model keeps
 /// the ones a task needs (a "make a TikTok video" task keeps tiktok.com).
-public let commonDistractingSites: [String] = [
-    "netflix.com", "primevideo.com", "disneyplus.com", "hulu.com", "max.com", "twitch.tv", "kick.com",
-    "tiktok.com", "instagram.com", "facebook.com", "x.com", "reddit.com", "9gag.com", "tumblr.com",
-    "pinterest.com", "snapchat.com", "discord.com", "amazon.com", "ebay.com", "aliexpress.com",
-    "espn.com", "bleacherreport.com", "steampowered.com", "store.epicgames.com", "roblox.com",
-    "chess.com", "lichess.org", "poki.com", "crazygames.com", "buzzfeed.com", "dailymail.co.uk",
-]
 
 #if canImport(FoundationModels)
 /// TaskCheck for items that name the task's project: any part of the project counts.
@@ -195,3 +149,4 @@ struct ProjectTaskCheck {
     var onTask: Bool
 }
 #endif
+

@@ -178,3 +178,83 @@ public func taskNameMentioned(task: String, in text: String) -> String? {
     let words = Set(text.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "-" }).map(String.init))
     return taskProjectNames(task).first { words.contains($0.lowercased()) }
 }
+
+// MARK: - Installed apps (for suggesting what to block)
+
+public struct InstalledApp: Sendable {
+    public let key: String      // bundle ID, or the name if it has none
+    public let name: String
+    public let category: String? // e.g. "games", "social-networking", from its Info.plist
+    /// How the model sees it, e.g. "Discord (social networking app)".
+    public var described: String {
+        guard let category else { return name }
+        return "\(name) (\(category.replacingOccurrences(of: "-", with: " ")) app)"
+    }
+}
+
+/// Apps in /Applications and ~/Applications, minus Apple's own and Deadbolt.
+public func installedApps() -> [InstalledApp] {
+    let fm = FileManager.default
+    var out: [InstalledApp] = []
+    var seen = Set<String>()
+    for dir in ["/Applications", fm.homeDirectoryForCurrentUser.path + "/Applications"] {
+        for file in (try? fm.contentsOfDirectory(atPath: dir)) ?? [] where file.hasSuffix(".app") {
+            let bundle = Bundle(url: URL(fileURLWithPath: dir).appendingPathComponent(file))
+            let id = bundle?.bundleIdentifier ?? ""
+            if id.hasPrefix("com.apple.") || id.hasPrefix("com.deadbolt.") { continue }
+            let name = String(file.dropLast(4))
+            let category = (bundle?.object(forInfoDictionaryKey: "LSApplicationCategoryType") as? String)?
+                .replacingOccurrences(of: "public.app-category.", with: "")
+            let key = id.isEmpty ? name : id
+            if seen.insert(key).inserted { out.append(InstalledApp(key: key, name: name, category: category)) }
+        }
+    }
+    return out.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+}
+
+/// App Store categories that are distractions in a focus block. "music" and "video" are left
+/// out: they also hold Audacity, Zoom and DaVinci Resolve.
+private let distractingCategories: Set<String> = ["games", "social-networking", "entertainment", "sports"]
+
+/// Games and chat apps that often don't declare a category, matched by name.
+private let distractingAppNames = [
+    "steam", "epic games", "osu!", "poker", "minecraft", "sklauncher", "tlauncher", "prism launcher",
+    "battle.net", "riot client", "league of legends", "roblox", "discord", "whatsapp", "telegram",
+    "messenger", "netflix", "prime video", "disney+", "twitch", "tiktok", "instagram",
+]
+
+/// Whether an app is a known kind of distraction (a game, social or chat app, streaming).
+public func isLikelyDistraction(_ app: InstalledApp) -> Bool {
+    if let c = app.category, distractingCategories.contains(c) || c.hasSuffix("-games") { return true }
+    let n = app.name.lowercased()
+    return distractingAppNames.contains { n.contains($0) }
+}
+
+/// Whether the task itself names this app or site, so it shouldn't be suggested for blocking:
+/// "practise chess openings" keeps chess.com and lichess.org. (The on-device model was no good at
+/// this: from a bare "netflix.com" it judged Netflix fine for an electronics exam.)
+public func taskNeeds(_ item: String, task: String) -> Bool {
+    let stop: Set<String> = ["study", "with", "from", "this", "that", "into", "about", "work", "learn", "make",
+                             "build", "write", "watch", "play", "practise", "practice", "my", "the", "and", "for"]
+    let words = task.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
+        .filter { $0.count >= 4 && !stop.contains($0) }
+    let name = item.lowercased()
+    let stem = String(name.split(separator: ".").first ?? Substring(name))  // "netflix" from "netflix.com"
+    return words.contains { name.contains($0) || ($0.contains(stem) && stem.count >= 4) }
+}
+
+/// What "Suggest apps and sites to block" picks: installed apps that are known distractions, and
+/// the common distracting sites, minus anything the task names.
+public func suggestedBlocks(task: String, apps: [InstalledApp], sites: [String]) -> (apps: [InstalledApp], sites: [String]) {
+    (apps.filter { isLikelyDistraction($0) && !taskNeeds($0.name, task: task) },
+     sites.filter { !taskNeeds($0, task: task) })
+}
+
+/// Sites "Suggest apps and sites to block" offers.
+public let commonDistractingSites: [String] = [
+    "netflix.com", "primevideo.com", "disneyplus.com", "hulu.com", "max.com", "twitch.tv", "kick.com",
+    "tiktok.com", "instagram.com", "facebook.com", "x.com", "reddit.com", "9gag.com", "tumblr.com",
+    "pinterest.com", "snapchat.com", "discord.com", "amazon.com", "ebay.com", "aliexpress.com",
+    "espn.com", "bleacherreport.com", "steampowered.com", "store.epicgames.com", "roblox.com",
+    "chess.com", "lichess.org", "poki.com", "crazygames.com", "buzzfeed.com", "dailymail.co.uk",
+]

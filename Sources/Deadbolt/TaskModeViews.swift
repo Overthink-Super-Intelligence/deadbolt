@@ -7,7 +7,6 @@ import SwiftUI
 struct TaskTab: View {
     @EnvironmentObject var model: Model
     @Binding var draft: BlockSet
-    @State private var suggesting = false
     @State private var result: String?
 
     private var taskText: Binding<String> {
@@ -36,11 +35,10 @@ struct TaskTab: View {
 
             HStack(spacing: 10) {
                 Button { suggest() } label: {
-                    Label(suggesting ? "Thinking…" : "Suggest apps and sites to block", systemImage: "sparkles")
+                    Label("Suggest apps and sites to block", systemImage: "sparkles")
                 }
                 .buttonStyle(PrintButton(kind: .plain))
-                .disabled(!draft.hasTask || suggesting || model.modelProblem != nil)
-                if suggesting { ProgressView().controlSize(.small) }
+                .disabled(!draft.hasTask)
                 if let result { Text(result).font(.system(size: 12)).foregroundStyle(Ink.muted).fixedSize(horizontal: false, vertical: true) }
             }
             .padding(.top, 4)
@@ -48,23 +46,16 @@ struct TaskTab: View {
         }
     }
 
+    /// Adds installed games, chat and social apps, and common distracting sites, except any the
+    /// task names. Instant, and needs no model.
     private func suggest() {
         guard let task = draft.task, draft.hasTask else { return }
-        suggesting = true
-        result = nil
-        Task {
-            do {
-                let s = try await model.suggestBlocks(for: task, existing: draft)
-                draft.apps += s.apps
-                draft.sites += s.sites
-                result = s.apps.isEmpty && s.sites.isEmpty
-                    ? "Nothing to add."
-                    : "Added \(plural(s.apps.count, "app")) and \(plural(s.sites.count, "site")). Check them in the Apps and Websites tabs."
-            } catch {
-                result = "Couldn't suggest: \(error)"
-            }
-            suggesting = false
-        }
+        let s = model.suggestBlocks(for: task, existing: draft)
+        draft.apps += s.apps
+        draft.sites += s.sites
+        result = s.apps.isEmpty && s.sites.isEmpty
+            ? "Nothing to add: they're all in this block already."
+            : "Added \(plural(s.apps.count, "app")) and \(plural(s.sites.count, "site")). Check them in the Apps and Websites tabs."
     }
 }
 

@@ -105,6 +105,13 @@ case "judge":
         sema.signal()
     }
     sema.wait()
+case "suggest":
+    // What the app's "Suggest apps and sites to block" button picks.
+    guard let task = args.dropFirst().first else { usage() }
+    let s = suggestedBlocks(task: task, apps: installedApps(), sites: commonDistractingSites)
+    print("apps: \(s.apps.map(\.name).joined(separator: ", "))")
+    print("sites (\(s.sites.count) of \(commonDistractingSites.count)), not suggested: "
+          + commonDistractingSites.filter { !s.sites.contains($0) }.joined(separator: ", "))
 case "add":
     submit(BlockRequest(action: .add, blocklist: parseList(args.dropFirst())))
 default:
