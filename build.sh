@@ -4,6 +4,17 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 swift build -c release
+
+# Sign with a stable certificate when there is one, so macOS keeps the Accessibility and
+# Automation permissions across rebuilds (ad-hoc signatures change every build, and macOS
+# forgets permissions given to the old one). Make one with scripts/make-signing-cert.sh.
+SIGN_ID="-"
+if security find-identity -p codesigning 2>/dev/null | grep -q '"Deadbolt Local Signing"'; then
+  SIGN_ID="Deadbolt Local Signing"
+else
+  echo "note: signing ad-hoc; macOS will forget Deadbolt's permissions on every reinstall."
+  echo "      Run scripts/make-signing-cert.sh once to fix that."
+fi
 BIN="$(swift build -c release --show-bin-path)"
 OUT=build
 rm -rf "$OUT"; mkdir -p "$OUT"
@@ -43,7 +54,7 @@ make_app() { # name exec bundle-id extra-plist-xml
   $4
 </dict></plist>
 PLIST
-  codesign --force --sign - "$app" >/dev/null
+  codesign --force --sign "$SIGN_ID" "$app" >/dev/null
 }
 
 make_app Deadbolt Deadbolt com.deadbolt.app ""
@@ -51,5 +62,5 @@ make_app DeadboltAgent DeadboltAgent com.deadbolt.agent \
   "<key>LSUIElement</key><true/>
   <key>NSAppleEventsUsageDescription</key><string>Deadbolt checks your open tabs during a block so blocked searches and sites get closed.</string>"
 cp "$BIN/deadboltd" "$BIN/deadboltctl" "$OUT/"
-codesign --force --sign - "$OUT/deadboltd" "$OUT/deadboltctl" >/dev/null
+codesign --force --sign "$SIGN_ID" "$OUT/deadboltd" "$OUT/deadboltctl" >/dev/null
 echo "Built into $OUT/"

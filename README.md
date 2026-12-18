@@ -96,6 +96,8 @@ swift test        # unit tests
 sudo ./install.sh # builds and installs the helper, agent and app
 ```
 
+If you rebuild often, run `scripts/make-signing-cert.sh` once first. It makes a local signing certificate, so macOS doesn't forget the Accessibility and Automation permissions every time you reinstall.
+
 To see how Task mode's model judges things, run `scripts/eval-judge.sh`. It runs the cases in `Tests/judge-cases.tsv` and lists the ones it gets wrong. If you find a page or prompt it judges badly, adding it there is the most useful contribution you can make.
 
 ## Contributing
