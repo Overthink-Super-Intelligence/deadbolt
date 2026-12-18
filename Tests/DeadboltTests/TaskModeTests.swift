@@ -75,4 +75,11 @@ final class TaskModeTests: XCTestCase {
         XCTAssertNil(taskNameMentioned(task: "build and test the Deadbolt Mac app", in: "best Mac games"))
         XCTAssertNil(taskNameMentioned(task: "build and test the Deadbolt Mac app", in: "deadbolts for my front door"))
     }
+
+    func testAddressTitlesArePlaceholders() {
+        XCTAssertTrue(isPlaceholderTitle("youtube.com/watch?v=9325TKD4dfY"))
+        XCTAssertTrue(isPlaceholderTitle("www.youtube.com"))
+        XCTAssertFalse(isPlaceholderTitle("Design a Simple Common Emitter Amplifier - YouTube"))
+        XCTAssertFalse(isPlaceholderTitle("Node.js"))
+    }
 }

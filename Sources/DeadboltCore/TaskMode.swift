@@ -135,7 +135,10 @@ public func isPlaceholderTitle(_ title: String) -> Bool {
                                 "microsoft copilot", "deepseek", "grok", "new chat", "new conversation", "untitled",
                                 "loading…", "loading...", "reddit", "x", "twitter", "meta ai", "poe", "home", "le chat"]
     if generic.contains(t) { return true }
-    return t.hasPrefix("http://") || t.hasPrefix("https://")
+    if t.hasPrefix("http://") || t.hasPrefix("https://") { return true }
+    // While a page loads, Safari shows its address as the title ("youtube.com/watch?v=…").
+    // Judged as is, a lecture became "This is about YouTube video" and was blocked.
+    return !t.contains(" ") && (t.contains("/") || t.contains("?") || t.hasPrefix("www."))
 }
 
 /// The block page with a reason, e.g. "Off-task: MrBeast Survives 100 Days".

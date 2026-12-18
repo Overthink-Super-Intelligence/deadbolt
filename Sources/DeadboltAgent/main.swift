@@ -155,6 +155,20 @@ func redirect(_ b: Browser, window w: Int, tab t: Int, reason: String? = nil) ->
 
 // MARK: - Task mode
 
+/// The last URL and title seen in each tab, to spot a stale title (see `isStaleTitle`).
+var lastSeen: [String: (url: String, title: String)] = [:]
+
+/// Right after a tab moves to a new page, its title can still be the old page's for a moment.
+/// Judging that would pin the old page's verdict on the new one for the rest of the block.
+func isStaleTitle(_ tab: Tab, browser: String) -> Bool {
+    let slot = "\(browser) \(tab.window) \(tab.tab)"
+    if let prev = lastSeen[slot], prev.url != tab.url, prev.title == tab.title, !tab.title.isEmpty {
+        return true // new URL, old title: wait for the new one (keep the old pair to compare against)
+    }
+    lastSeen[slot] = (tab.url, tab.title)
+    return false
+}
+
 /// Why this tab should be blocked for not fitting the task, or nil (allowed, or not judged yet).
 func offTaskReason(_ tab: Tab, task: String) -> String? {
     let target = taskTarget(forURL: tab.url, blockPagePrefix: blockURLPrefix)
@@ -284,7 +298,7 @@ func tick() {
             var why = state.blocklist.blockReason(forURL: tab.url, ignoringPrefix: blockURLPrefix)
             var pageReason: String? = nil
             var counted = why.map { $0.hasPrefix("site ") ? String($0.dropFirst(5)) : $0.replacingOccurrences(of: "word ", with: "") }
-            if why == nil, let task, let off = offTaskReason(tab, task: task) {
+            if why == nil, let task, !isStaleTitle(tab, browser: b.name), let off = offTaskReason(tab, task: task) {
                 why = "off-task"
                 pageReason = off
                 counted = "off-task: " + (URL(string: tab.url)?.host?.replacingOccurrences(of: "www.", with: "") ?? "page")
