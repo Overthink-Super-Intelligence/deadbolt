@@ -9,6 +9,8 @@
 
 <p align="center"><b>Tell it what you're working on. It blocks everything else, even your off-task prompts to Claude and ChatGPT.</b><br>Runs fully on your Mac. No account, no cloud, no stop button.</p>
 
+<p align="center"><img src="Icon/demo.gif" width="800" alt="Task mode demo: with the task Study for an Electronics end term, a music video is blocked, an electronics lecture plays, a prompt about Minecraft is held back and an electronics prompt is sent"></p>
+
 ## What it does
 
 Blocks apps, websites and search words on your Mac. A block has no stop button. It ends one of two ways, whichever you pick when you start it:
