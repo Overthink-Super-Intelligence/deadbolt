@@ -87,7 +87,9 @@ struct Sidebar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 10) {
-                AsciiLock()
+                // The real app icon, so the sidebar and the Dock always match.
+                Image(nsImage: NSApp.applicationIconImage).resizable().interpolation(.high)
+                    .frame(width: 38, height: 38).padding(.horizontal, -4)
                 AsciiWordmark()
             }
             .padding(.horizontal, 20)

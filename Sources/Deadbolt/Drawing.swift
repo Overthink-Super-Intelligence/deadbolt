@@ -2,76 +2,102 @@
 import AppKit
 import SwiftUI
 
-// MARK: - The padlock dial (same drawing as the app icon, in dark inks)
+// MARK: - The padlock dial, in ASCII (same art as the app icon, drawn live)
 
-struct LockDial: View, Animatable {
+/// The icon's padlock-with-a-timer made of characters. The red wedge is the share of
+/// the block still to go, so it shrinks as the block counts down. Geometry and
+/// character choice match Icon/make-icon.swift (1024-unit canvas).
+struct LockDial: View {
     /// Share of the block still to go, 0...1.
     var fraction: Double
-    var animatableData: Double {
-        get { fraction }
-        set { fraction = newValue }
-    }
+    /// Characters across. Fewer for small sizes.
+    var cols = 30
+
+    private static let ramp = Array(" .:-=+*#%@")
+    private enum Ink3 { case none, body, wedge, face }
 
     var body: some View {
         Canvas { ctx, size in
-            // Geometry in icon units: dial radius 250, total 500 × 695.
-            let u = min(size.width / 500, size.height / 695)
-            let c = CGPoint(x: size.width / 2, y: (size.height - 695 * u) / 2 + 445 * u)
-            func pt(_ a: Double, _ r: Double, around p: CGPoint? = nil) -> CGPoint {
-                let o = p ?? c
-                return CGPoint(x: o.x + cos(a) * r * u, y: o.y + sin(a) * r * u)
+            // The lock's bounding box in icon units, fitted into the view.
+            let box = CGRect(x: 240, y: 110, width: 544, height: 760)
+            let scale = min(size.width / box.width, size.height / box.height)
+            let w = box.width * scale, h = box.height * scale
+            let origin = CGPoint(x: (size.width - w) / 2, y: (size.height - h) / 2)
+            let cellW = w / CGFloat(cols), cellH = cellW * 1.62
+            let rows = Int(h / cellH)
+            let top = origin.y + (h - CGFloat(rows) * cellH) / 2
+            let font = Font.system(size: cellW / 0.602, weight: .bold, design: .monospaced)
+            var cache: [String: GraphicsContext.ResolvedText] = [:]
+            func glyph(_ ch: Character, _ color: Color, _ key: String) -> GraphicsContext.ResolvedText {
+                if let t = cache[key] { return t }
+                let t = ctx.resolve(Text(String(ch)).font(font).foregroundColor(color))
+                cache[key] = t
+                return t
             }
-            func circle(_ r: Double) -> Path {
-                Path(ellipseIn: CGRect(x: c.x - r * u, y: c.y - r * u, width: 2 * r * u, height: 2 * r * u))
-            }
-
-            // Shackle
-            var shackle = Path()
-            let arcC = CGPoint(x: c.x, y: c.y - 296 * u)
-            shackle.move(to: CGPoint(x: c.x - 116 * u, y: c.y - 120 * u))
-            shackle.addLine(to: CGPoint(x: c.x - 116 * u, y: arcC.y))
-            shackle.addArc(center: arcC, radius: 116 * u, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
-            shackle.addLine(to: CGPoint(x: c.x + 116 * u, y: c.y - 120 * u))
-            ctx.stroke(shackle, with: .color(Ink.cream), style: StrokeStyle(lineWidth: 66 * u))
-
-            // Body + face
-            ctx.fill(circle(250), with: .color(Ink.cream))
-            ctx.fill(circle(202), with: .color(Ink.face))
-
-            // Time left: red wedge from 12 o'clock, running anticlockwise, slightly off-register.
             let f = max(0, min(1, fraction))
-            let start = -Double.pi / 2
-            let sweep = 2 * Double.pi * f
-            if f > 0.001 {
-                let off = CGPoint(x: c.x + 5 * u, y: c.y + 4 * u)
-                var wedge = Path()
-                wedge.move(to: off)
-                let steps = max(2, Int(120 * f))
-                for i in 0...steps {
-                    wedge.addLine(to: pt(start - sweep * Double(i) / Double(steps), 168, around: off))
+            for r in 0..<rows {
+                for col in 0..<cols {
+                    var body = 0, wedge = 0, face = 0
+                    for sy in 0..<8 { for sx in 0..<6 {
+                        let px = origin.x + (CGFloat(col) + (CGFloat(sx) + 0.5) / 6) * cellW
+                        let py = top + (CGFloat(r) + (CGFloat(sy) + 0.5) / 8) * cellH
+                        // Back to icon units.
+                        let x = box.minX + (px - origin.x) / scale, y = box.minY + (py - origin.y) / scale
+                        switch Self.classify(x, y, fraction: f) {
+                        case .body: body += 1
+                        case .wedge: wedge += 1
+                        case .face: face += 1
+                        case .none: break
+                        }
+                    } }
+                    let b = Double(body) / 48, wd = Double(wedge) / 48, fc = Double(face) / 48
+                    func pick(_ coverage: Double, from lo: Int) -> Character {
+                        Self.ramp[min(Self.ramp.count - 1, lo + Int(coverage * Double(Self.ramp.count - lo)))]
+                    }
+                    let at = CGPoint(x: origin.x + (CGFloat(col) + 0.5) * cellW, y: top + (CGFloat(r) + 0.5) * cellH)
+                    if b >= wd && b > 0.12 {
+                        let ch = pick(b, from: 4)
+                        ctx.draw(glyph(ch, Ink.cream, "b\(ch)"), at: at)
+                    } else if wd > 0.12 {
+                        let ch = pick(wd, from: 3)
+                        ctx.draw(glyph(ch, Ink.red, "w\(ch)"), at: at)
+                    } else if fc > 0.5 && (r + col) % 2 == 0 {
+                        ctx.draw(glyph(".", Ink.cream.opacity(0.3), "f"), at: at)
+                    }
                 }
-                wedge.closeSubpath()
-                ctx.fill(wedge, with: .color(Ink.red))
             }
-
-            // Ticks
-            for i in 0..<60 {
-                let a = Double(i) / 60 * 2 * .pi - .pi / 2
-                let major = i % 5 == 0
-                var t = Path()
-                t.move(to: pt(a, major ? 172 : 184))
-                t.addLine(to: pt(a, 193))
-                ctx.stroke(t, with: .color(Ink.cream), lineWidth: (major ? 13 : 5) * u)
-            }
-
-            // Hand + hub
-            var hand = Path()
-            hand.move(to: c)
-            hand.addLine(to: pt(start - sweep, 142))
-            ctx.stroke(hand, with: .color(Ink.cream), style: StrokeStyle(lineWidth: 18 * u, lineCap: .round))
-            ctx.fill(circle(30), with: .color(Ink.cream))
-            ctx.fill(circle(10), with: .color(Ink.face))
         }
+        .accessibilityLabel("Padlock timer, \(Int((fraction * 100).rounded())) percent left")
+    }
+
+    /// What's at (x, y) in the icon's 1024-unit canvas, y down.
+    private static func classify(_ x: CGFloat, _ y: CGFloat, fraction: Double) -> Ink3 {
+        let cx: CGFloat = 512, cy: CGFloat = 600
+        let dx = x - cx, dy = y - cy
+        let r = (dx * dx + dy * dy).squareRoot()
+        // Shackle: a U of centre-line radius 150, 78 thick, legs down into the dial.
+        let arcY: CGFloat = 310, shR: CGFloat = 150, half: CGFloat = 39
+        if y <= arcY {
+            let d = ((x - cx) * (x - cx) + (y - arcY) * (y - arcY)).squareRoot()
+            if abs(d - shR) <= half { return .body }
+        } else if y <= cy - 120, abs(abs(x - cx) - shR) <= half {
+            return .body
+        }
+        guard r <= 262 else { return .none }
+        if r > 200 || r <= 34 { return .body }
+        // Hand: from the centre to the wedge's edge.
+        let handA = 2 * Double.pi * (1 - fraction)      // clockwise from 12 o'clock
+        let hx = CGFloat(sin(handA)), hy = CGFloat(-cos(handA))
+        let along = dx * hx + dy * hy
+        if along >= 0 && along <= 150 && abs(dx * hy - dy * hx) <= 15 { return .body }
+        // Wedge: from 12 o'clock, anticlockwise, `fraction` of the way round.
+        if r <= 168 && fraction > 0 {
+            var a = Double(atan2(dx, -dy))                // clockwise from 12
+            if a < 0 { a += 2 * .pi }
+            let anticlockwise = a == 0 ? 0 : 2 * .pi - a
+            if anticlockwise <= 2 * .pi * fraction { return .wedge }
+        }
+        return .face
     }
 }
 
@@ -122,30 +148,6 @@ struct FlowLayout: Layout {
 }
 
 // MARK: - ASCII logo (matches the app icon)
-
-/// The padlock-with-a-timer in characters. The red part is the time left.
-struct AsciiLock: View {
-    var size: CGFloat = 7.5
-    var body: some View {
-        let c = Ink.cream, r = Ink.red
-        let lines: [[(String, Color)]] = [
-            [("  .--.  ", c)],
-            [("  |  |  ", c)],
-            [(".-'--'-.", c)],
-            [("|", c), ("##", r), ("o-  ", c), ("|", c)],
-            [("|", c), ("##", r), ("    ", c), ("|", c)],
-            [("'-....-'", c)],
-        ]
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(lines.enumerated()), id: \.offset) { _, parts in
-                parts.reduce(Text("")) { $0 + Text($1.0).foregroundColor($1.1) }
-            }
-        }
-        .font(.system(size: size, weight: .bold, design: .monospaced))
-        .fixedSize()
-        .accessibilityLabel("Deadbolt")
-    }
-}
 
 /// "DEADBOLT" in monospace with a blinking red cursor.
 struct AsciiWordmark: View {

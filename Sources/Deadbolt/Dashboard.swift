@@ -161,7 +161,7 @@ struct QuickStartCard: View {
     var body: some View {
         Card(padding: 26) {
             HStack(alignment: .top, spacing: 28) {
-                LockDial(fraction: 0).frame(width: 84, height: 117).opacity(0.85)
+                LockDial(fraction: 0.7, cols: 22).frame(width: 108, height: 150).opacity(0.85)
                 VStack(alignment: .leading, spacing: 0) {
                     Eyebrow("No active block")
                     Text(model.blocks.isEmpty ? "Make your first block" : "Start a block")
