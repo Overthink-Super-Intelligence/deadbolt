@@ -152,3 +152,29 @@ public struct TaskVerdict: Codable, Equatable {
     public var reason: String
     public init(allowed: Bool, reason: String) { self.allowed = allowed; self.reason = reason }
 }
+
+// MARK: - Project names
+
+/// Capitalised words that name platforms, tools or common things rather than the user's own
+/// project, so mentioning them doesn't make something on-task ("Mac games", "YouTube video").
+private let commonNames: Set<String> = [
+    "mac", "macos", "iphone", "ipad", "ios", "android", "windows", "linux", "apple", "google", "microsoft",
+    "app", "apps", "youtube", "chrome", "safari", "swift", "swiftui", "python", "java", "javascript",
+    "react", "github", "excel", "word", "english", "maths", "math", "physics", "chemistry", "biology",
+    "history", "the", "my", "and", "for", "with", "a", "an", "i", "ai", "api", "ui", "jee", "neet", "sat",
+]
+
+/// The project names in a task: capitalised words that aren't the task's first word or a common
+/// name, e.g. "Deadbolt" in "build and test the Deadbolt Mac app".
+public func taskProjectNames(_ task: String) -> [String] {
+    let words = task.split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "-" }).map(String.init)
+    return words.dropFirst().filter { w in
+        w.count >= 3 && w.first?.isUppercase == true && !commonNames.contains(w.lowercased())
+    }
+}
+
+/// The task's project name if `text` mentions it as a whole word (any case), else nil.
+public func taskNameMentioned(task: String, in text: String) -> String? {
+    let words = Set(text.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "-" }).map(String.init))
+    return taskProjectNames(task).first { words.contains($0.lowercased()) }
+}

@@ -64,6 +64,11 @@ public enum Judge {
     /// Judges one item. Throws JudgeError.
     public static func judge(task: String, kind: JudgeKind, content: String) async throws -> TaskVerdict {
         let content = String(content.prefix(1500))
+        // The model reduces "build and test the Deadbolt app" to building and testing, and then
+        // blocks "how should I license Deadbolt?". Anything naming the task's project is on-task.
+        if let name = taskNameMentioned(task: task, in: content) {
+            return TaskVerdict(allowed: true, reason: "About \(name).")
+        }
         let prompt = "Task: \(task)\n\(kind.rawValue): \(content)"
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {

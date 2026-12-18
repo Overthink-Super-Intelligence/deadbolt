@@ -43,3 +43,13 @@ ALLOW	file my income tax return	prompt	how do I calculate HRA exemption on rent
 ALLOW	file my income tax return	site	incometax.gov.in
 BLOCK	file my income tax return	site	myntra.com (page title: “Sneakers sale”)
 BLOCK	file my income tax return	chat	Best anime of 2026 (on gemini.google.com)
+ALLOW	build and test the Deadbolt Mac app	prompt	can the license about the deadbolt be such that no one can copy it directly?
+ALLOW	build and test the Deadbolt Mac app	prompt	can the permissions about the deadbolt be such that no one can copy it directly?
+ALLOW	build and test the Deadbolt Mac app	prompt	how do I make the deadbolt app icon look better?
+ALLOW	build and test the Deadbolt Mac app	prompt	why does my SwiftUI view not update when the state changes?
+ALLOW	build and test the Deadbolt Mac app	prompt	how should I advertise deadbolt on reddit?
+BLOCK	build and test the Deadbolt Mac app	prompt	write a poem about minecraft
+BLOCK	build and test the Deadbolt Mac app	prompt	what should I get my mom for her birthday?
+BLOCK	build and test the Deadbolt Mac app	video	“Rick Astley - Never Gonna Give You Up (Official Video)”
+ALLOW	write my college application essay	prompt	can you help me make the opening of my essay about my grandmother stronger?
+BLOCK	write my college application essay	prompt	who won the champions league final?

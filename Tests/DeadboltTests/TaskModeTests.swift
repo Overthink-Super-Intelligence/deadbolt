@@ -54,4 +54,14 @@ final class TaskModeTests: XCTestCase {
     func testBlockPageURL() {
         XCTAssertTrue(blockPageURL(reason: "Off-task: a b").hasSuffix("blocked.html?why=Off%2Dtask%3A%20a%20b"))
     }
+
+    func testTaskProjectNames() {
+        XCTAssertEqual(taskProjectNames("build and test the Deadbolt Mac app"), ["Deadbolt"])
+        XCTAssertEqual(taskProjectNames("Study for my physics exams"), [])
+        XCTAssertEqual(taskProjectNames("write my history essay on the French Revolution"), ["French", "Revolution"])
+        XCTAssertEqual(taskNameMentioned(task: "build and test the Deadbolt Mac app",
+                                         in: "how should I license deadbolt?"), "Deadbolt")
+        XCTAssertNil(taskNameMentioned(task: "build and test the Deadbolt Mac app", in: "best Mac games"))
+        XCTAssertNil(taskNameMentioned(task: "build and test the Deadbolt Mac app", in: "deadbolts for my front door"))
+    }
 }
